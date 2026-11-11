@@ -24,8 +24,12 @@ button:focus-visible, summary:focus-visible, input:focus-visible {outline:3px so
 .brandmark::after {content:"";position:absolute;right:-4px;top:5px;width:8px;height:8px;background:var(--orange);border-radius:50%}
 .top-tools {display:flex;flex:none;align-items:center;gap:clamp(.45rem,1.5vw,1.25rem)}
 .beijing-clock {white-space:nowrap;font-size:.98rem;font-weight:750;font-variant-numeric:tabular-nums}
-#eraser {white-space:nowrap}
-#eraser[aria-pressed="true"] {background:var(--soft);border-color:#579b90;color:#12584e}
+.ink-tools {display:flex;align-items:center;gap:.2rem}
+.ink-tools button {white-space:nowrap}
+.ink-tools button[aria-pressed="true"] {background:var(--soft);border-color:#579b90;color:#12584e}
+html.ink-locked {overflow:hidden;overscroll-behavior:none;touch-action:none}
+html.ink-locked body, .ink-surface-locked {touch-action:none;overscroll-behavior:none}
+html.ink-locked .sidebar {overflow:hidden}
 .pointer-active, .pointer-active * {cursor:none !important}
 #teaching-pointer {position:fixed;top:0;left:0;z-index:20;pointer-events:none;width:14px;height:14px;translate:-50% -50%}
 #teaching-pointer::before {content:"";position:absolute;top:0;left:0;width:14px;height:14px;border-radius:50%;background:#d91628;box-shadow:0 0 0 2px #fff,0 1px 7px #172d3c66}
@@ -176,7 +180,11 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
 </style></head><body>
 <header class="topbar"><div class="brand"><span class="brandmark" aria-hidden="true"></span><div><strong class="" data-l="262">Circular Motion</strong><small class="" data-l="263">A LEVEL PHYSICS · CLASSROOM EDITION</small></div></div>
 <div class="top-tools"><time id="beijing-time" class="beijing-clock">--:--:--</time>
-<button id="eraser" aria-pressed="false"><span class="" data-l="264">Enable eraser</span><span hidden><span class="" data-l="265">Disable eraser</span></span></button>
+<div class="ink-tools" role="group" aria-label="Annotation mode">
+<button type="button" data-ink-mode="browse" aria-pressed="true">Browse</button>
+<button type="button" data-ink-mode="pen" aria-pressed="false">Pen</button>
+<button type="button" data-ink-mode="eraser" aria-pressed="false">Eraser</button>
+</div>
 <button id="focus" aria-pressed="false"><span class="" data-l="266">Focus view</span><span hidden><span class="" data-l="267">Exit focus view</span></span></button></div></header>
 <div class="shell"><nav class="sidebar" aria-label="Lesson route" data-al="268">
 <div class="side-label" data-l="269">Lesson route</div><div class="chapter" data-nav-chapter="0"><button class="chapter-link" data-go="1"><span>01</span><span class="" data-l="244">Opening</span></button><div class="chapter-pages"><button class="page-link" data-go="1" data-nav-chapter="0"><span>01</span><span class="" data-l="243">Circular motion</span></button></div></div><div class="chapter" data-nav-chapter="1"><button class="chapter-link" data-go="2"><span>02</span><span class="" data-l="247">Radians</span></button><div class="chapter-pages"><button class="page-link" data-go="2" data-nav-chapter="1"><span>02</span><span class="" data-l="245">Angular displacement and radians</span></button><button class="page-link" data-go="3" data-nav-chapter="1"><span>03</span><span class="" data-l="246">Convert and calculate</span></button></div></div><div class="chapter" data-nav-chapter="2"><button class="chapter-link" data-go="4"><span>03</span><span class="" data-l="251">Describing motion</span></button><div class="chapter-pages"><button class="page-link" data-go="4" data-nav-chapter="2"><span>04</span><span class="" data-l="248">Angular speed</span></button><button class="page-link" data-go="5" data-nav-chapter="2"><span>05</span><span class="" data-l="249">Linear velocity</span></button><button class="page-link" data-go="6" data-nav-chapter="2"><span>06</span><span class="" data-l="250">Centripetal acceleration and force</span></button></div></div><div class="chapter" data-nav-chapter="3"><button class="chapter-link" data-go="7"><span>04</span><span class="" data-l="254">Horizontal cases</span></button><div class="chapter-pages"><button class="page-link" data-go="7" data-nav-chapter="3"><span>07</span><span class="" data-l="252">Case 1: Conical pendulum</span></button><button class="page-link" data-go="8" data-nav-chapter="3"><span>08</span><span class="" data-l="253">Case 2: Banked turn</span></button></div></div><div class="chapter" data-nav-chapter="4"><button class="chapter-link" data-go="9"><span>05</span><span class="" data-l="257">Vertical cases</span></button><div class="chapter-pages"><button class="page-link" data-go="9" data-nav-chapter="4"><span>09</span><span class="" data-l="255">Case 3: Vertical motion</span></button><button class="page-link" data-go="10" data-nav-chapter="4"><span>10</span><span class="" data-l="256">Case 4: A roller coaster</span></button></div></div><div class="chapter" data-nav-chapter="5"><button class="chapter-link" data-go="11"><span>06</span><span class="" data-l="261">Exam practice</span></button><div class="chapter-pages"><button class="page-link" data-go="11" data-nav-chapter="5"><span>11</span><span class="" data-l="258">2026 Mar. &amp; 2022 May. · Average velocity</span></button><button class="page-link" data-go="12" data-nav-chapter="5"><span>12</span><span class="" data-l="259">2023 Oct./Nov. · A clock hand</span></button><button class="page-link" data-go="13" data-nav-chapter="5"><span>13</span><span class="" data-l="260">2025 Feb./Mar. · Inside a smooth cone</span></button></div></div></nav>
@@ -203,7 +211,9 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
   const previous = document.getElementById('prev');
   const next = document.getElementById('next');
   const focus = document.getElementById('focus');
-  const eraser = document.getElementById('eraser');
+  const inkTools = document.querySelector('.ink-tools');
+  const inkButtons = [...inkTools.querySelectorAll('[data-ink-mode]')];
+  const inkLabels = {browse:['Browse','浏览'], pen:['Pen','画笔'], eraser:['Eraser','橡皮']};
   const glossary = document.getElementById('glossary');
   const closeTerm = document.getElementById('close-term');
   const leader = document.getElementById('leader');
@@ -231,7 +241,7 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
   const context = ink.getContext('2d');
   const marks = new WeakMap();
   const interactive = 'button,a,input,select,textarea,summary,label,[role="button"],[contenteditable]';
-  let drawingPage = null, erasing = false, gesture = null;
+  let drawingPage = null, inkMode = 'browse', gesture = null;
   let inkWidth = 1, inkHeight = 1;
 
   function currentMarks() {
@@ -279,8 +289,12 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
   function attachInk(page) {
     endGesture();
     if (drawingPage === page) return;
-    if (drawingPage) inkResize.unobserve(drawingPage);
+    if (drawingPage) {
+      inkResize.unobserve(drawingPage);
+      drawingPage.classList.remove('ink-surface-locked');
+    }
     drawingPage = page;
+    drawingPage.classList.toggle('ink-surface-locked', inkMode !== 'browse');
     drawingPage.append(ink);
     inkResize.observe(drawingPage);
     redrawInk();
@@ -296,25 +310,29 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
     document.documentElement.classList.remove('pointer-active');
   }
 
-  eraser.addEventListener('click', () => {
+  function setInkMode(mode) {
     endGesture();
-    erasing = !erasing;
-    eraser.setAttribute('aria-pressed', String(erasing));
-    eraser.children[0].hidden = erasing;
-    eraser.children[1].hidden = !erasing;
-    pointer.classList.toggle('erasing', erasing);
-  });
+    hidePointer();
+    inkMode = mode;
+    const locked = mode !== 'browse';
+    document.documentElement.classList.toggle('ink-locked', locked);
+    drawingPage?.classList.toggle('ink-surface-locked', locked);
+    pointer.classList.toggle('erasing', mode === 'eraser');
+    inkButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.inkMode === mode)));
+  }
+
+  inkButtons.forEach(button => button.addEventListener('click', () => setInkMode(button.dataset.inkMode)));
 
   document.addEventListener('pointerdown', event => {
-    if (!['mouse','pen'].includes(event.pointerType) || event.button !== 0 || gesture ||
+    if (inkMode === 'browse' || !['mouse','pen'].includes(event.pointerType) || event.button !== 0 || gesture ||
         !drawingPage?.contains(event.target) || event.target.closest(interactive + ',dialog')) return;
     event.preventDefault();
-    const stroke = {points:[inkPoint(event)], erase:erasing};
+    const stroke = {points:[inkPoint(event)], erase:inkMode === 'eraser'};
     gesture = {id:event.pointerId, page:drawingPage, stroke, registered:false};
     drawingPage.setPointerCapture(event.pointerId);
   });
   document.addEventListener('pointermove', event => {
-    if (!['mouse','pen'].includes(event.pointerType)) return;
+    if (inkMode === 'browse' || !['mouse','pen'].includes(event.pointerType)) return;
     pointer.style.transform = `translate3d(${event.clientX}px,${event.clientY}px,0)`;
     pointer.hidden = false;
     document.documentElement.classList.add('pointer-active');
@@ -355,6 +373,8 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:20px}
   function refreshChrome() {
     translate(toolbar, language);
     translate(topbar, language);
+    inkTools.setAttribute('aria-label', language ? '批注工具' : 'Annotation mode');
+    inkButtons.forEach(button => { button.textContent = inkLabels[button.dataset.inkMode][language]; });
     const section = pageByNumber.get(current).dataset.chapter;
     chapters.forEach(chapter => chapter.classList.toggle('active', chapter.dataset.navChapter === section));
     document.querySelectorAll('.page-link').forEach(button => {
